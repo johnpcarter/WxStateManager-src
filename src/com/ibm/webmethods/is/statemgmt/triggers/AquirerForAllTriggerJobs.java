@@ -1,40 +1,66 @@
 package com.ibm.webmethods.is.statemgmt.triggers;
 
-import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.ibm.webmethods.is.statemgmt.JobChecker.JobCheckerDelegate;
-import com.ibm.webmethods.is.statemgmt.scheduler.SchedulerAquirer;
 import com.wm.app.b2b.client.ServiceException;
+import com.wm.data.IData;
+import com.wm.data.IDataFactory;
 import com.ibm.webmethods.is.statemgmt.JobCollectionManager;
 import com.ibm.webmethods.is.statemgmt.JobCoordinator;
+import com.softwareag.util.IDataMap;
 
-public class AquirerForAllTriggerJobs  extends JobCollectionManager<SchedulerAquirer> {
+public class AquirerForAllTriggerJobs  extends JobCollectionManager<TriggerAquirer> {
 	
-	public AquirerForAllTriggerJobs(String terracottaServer, String instanceName) throws URISyntaxException, ServiceException {
-		super(terracottaServer, instanceName);
+	public AquirerForAllTriggerJobs(ProviderConnectionFactory<TriggerAquirer> connectionFactory, String instanceName) throws URISyntaxException, ServiceException {
+		super(connectionFactory, instanceName);
 	}
-
-	private URI terracottaServer;
-	private String instanceName;
-	
-	private List<JobCoordinator<TriggerAquirer>> coordinators = new ArrayList<JobCoordinator<TriggerAquirer>>();
-	
+		
 	public String getRole() {
 		return TriggerKeys.ROLE;
 	}
 
 	@Override
-	protected JobCoordinator<SchedulerAquirer> aquire(SchedulerAquirer job) throws ServiceException {
-		// TODO Auto-generated method stub
-		return null;
+	protected JobCoordinator<TriggerAquirer> aquire(TriggerAquirer job) throws ServiceException {
+		
+		JobCoordinator<TriggerAquirer> l = this.factory.getJobCoordinator(instanceName, job);			
+		
+		l.aquire();
+	
+		return l;
 	}
 
 	@Override
-	protected List<SchedulerAquirer> getWmJobs() throws ServiceException {
-		// TODO Auto-generated method stub
-		return null;
+	protected List<TriggerAquirer> getWmJobs() throws ServiceException {
+		
+		try {
+			ArrayList<TriggerAquirer> triggerJobs = new ArrayList<TriggerAquirer>();
+
+			IData jmsTriggers[] = new IDataMap(TriggerAquirer.invokeService(TriggerKeys.LIST_JMS_PATH, TriggerKeys.LIST_SVC, IDataFactory.create()))
+					.getAsIDataArray(TriggerKeys.LIST_JMS_SVC_RESULT);
+			
+			IData umTriggers[] = new IDataMap(TriggerAquirer.invokeService(TriggerKeys.LIST_UM_PATH, TriggerKeys.LIST_SVC, IDataFactory.create()))
+					.getAsIDataArray(TriggerKeys.LIST_UM_SVC_RESULT);
+			
+				
+			int i = 0;
+			
+			if (triggerJobs != null) {
+				for (IData t : jmsTriggers) {
+					triggerJobs.add(new TriggerAquirer(i++, new IDataMap(t)));
+				}
+			}
+			
+			if (umTriggers != null) {	 
+				for (IData t : umTriggers) {
+					triggerJobs.add(new TriggerAquirer(i++, new IDataMap(t)));
+				}
+			}
+			
+			return triggerJobs;
+		} catch (Exception e) {
+			throw new ServiceException(e);
+		}
 	}
 }

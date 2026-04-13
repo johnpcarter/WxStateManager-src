@@ -1,6 +1,5 @@
 package com.ibm.webmethods.is.statemgmt;
 
-import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,16 +10,41 @@ import com.wm.data.IData;
 
 import com.ibm.webmethods.is.statemgmt.JobChecker.JobCheckerDelegate;
 
-public abstract class JobCollectionManager<T extends com.ibm.webmethods.is.statemgmt.JobCoordinator.Aquirer> implements JobCheckerDelegate {
+public abstract class JobCollectionManager<T extends com.ibm.webmethods.is.statemgmt.Aquirer> implements JobCheckerDelegate {
 	
-	protected URI terracottaServer;
+	public static abstract class ProviderConnectionFactory<T extends com.ibm.webmethods.is.statemgmt.Aquirer> {
+		
+		public enum ProviderType {
+		    teraccottadb, redis, ignite;
+		}
+		
+		protected ProviderType type;
+		protected String[] addresses;
+		
+		
+		public ProviderType getType() {
+			return type;
+		}
+		
+		public String getEndPointAddress() {
+			return addresses[0];
+		}
+
+		public String[] getEndPointAddresses() {
+			return addresses;
+		}
+		
+		public abstract JobCoordinator<T> getJobCoordinator(String instanceName, T job) throws ServiceException;
+	}
+	
+	protected ProviderConnectionFactory<T> factory;
 	protected String instanceName;
 	
 	private List<JobCoordinator<T>> coordinators = new ArrayList<JobCoordinator<T>>();
 	
-	public JobCollectionManager(String terracottaServer, String instanceName) throws URISyntaxException, ServiceException {
+	public JobCollectionManager(ProviderConnectionFactory<T> factory, String instanceName) throws URISyntaxException, ServiceException {
 		
-		this.terracottaServer = new URI(terracottaServer);
+		this.factory = factory;
 		this.instanceName = instanceName;
 		
 		collectJobs();
@@ -33,7 +57,7 @@ public abstract class JobCollectionManager<T extends com.ibm.webmethods.is.state
 		release();
 	}
 	
-	public List<IData> getScheduledJobs() {
+	public List<IData> getManagedJobs() {
 		
 		ArrayList<IData> out = new ArrayList<IData>();
 		
@@ -88,11 +112,11 @@ public abstract class JobCollectionManager<T extends com.ibm.webmethods.is.state
 			if ((job.getType().equalsIgnoreCase("repeat") || job.getType().equalsIgnoreCase("complex")) && notYetCollected(job.getId())) {
 				
 				try {
-				System.out.println("Adding coordinator for " + this.instanceName + " and job " + job.getId());
+					System.out.println("Adding coordinator for " + this.instanceName + " and job " + job.getId());
 				
-				JobCoordinator<T> l = aquire(job);
+					JobCoordinator<T> l = aquire(job);
 				
-				coordinators.add(l);
+					coordinators.add(l);
 				} catch (Exception e) {
 					e.printStackTrace();
 					ServerAPI.logError(e);

@@ -4,15 +4,24 @@ public interface TriggerKeys {
 
 	static final String ROLE = "com.wm.is.triggers";
 	
-	static final String LIST_PATH = "wm.server.jms"; 
-	static final String LIST_SVC = "getTriggerReportWithGroupings";
-	static final String LIST_SVC_RESULT = "triggerDataList";
+	static final String LIST_SVC = "getTriggerReport";
+
+	static final String LIST_JMS_PATH = "wm.server.jms"; 
+	static final String LIST_JMS_SVC_RESULT = "triggerDataList";
 	
-	static final String LIST_SVC_NAME = "node_nsName";
-	static final String LIST_SVC_TYPE = "trigger_type";
-	static final String LIST_SVC_TRIGGER = "trigger";
-	static final String LIST_SVC_TRIGGER_STATUS = "enabled";
+	static final String LIST_UM_PATH = "wm.server.triggers";
+	static final String LIST_UM_SVC_RESULT = "triggers";
+			
+	static final String LIST_JMS_SVC_NAME = "node_nsName";
+	static final String LIST_JMS_SVC_TYPE = "trigger_type";
+	static final String LIST_JMS_SVC_TRIGGER = "trigger";
+	static final String LIST_JMS_SVC_TRIGGER_STATUS = "enabled";
 	
+	static final String LIST_UM_SVC_NAME = "name";
+	static final String LIST_UM_SVC_TRIGGER = "retrievalStatus";
+	static final String LIST_UM_SVC_TRIGGER_STATE = "state";
+	static final String LIST_UM_SVC_TRIGGER_STATE_VALUE = "active";
+
 	static final String SVC_PATH = "pub.trigger";	
 	static final String ENABLE_UM_SVC = "enableTriggers";
 	static final String ENABLE_JMS_SVC = "enableJMSTriggers";

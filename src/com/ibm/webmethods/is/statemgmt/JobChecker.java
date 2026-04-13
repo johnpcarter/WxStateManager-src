@@ -8,7 +8,7 @@ public class JobChecker implements Runnable {
 		void checkJobsStatus();
 	}
 	
-	private static String ENV_VAR_STATE_CHECK_INTERVAL = "WM_STATE_CHECKER_INTERVAL";
+	private static String ENV_VAR_STATE_CHECK_INTERVAL = "WM_STATEMGR_CHECKER_INTERVAL";
 
 	public static JobChecker instance = new JobChecker();
 	
@@ -21,19 +21,20 @@ public class JobChecker implements Runnable {
 		
 		String checkInterval = (String) System.getenv(ENV_VAR_STATE_CHECK_INTERVAL);
 
-		if (checkInterval != null)
+		if (checkInterval != null) {
 			System.out.println(">>>>>>>>>>>>> Setting up thread to check for scheduled jobs every " + checkInterval + "ms");
 
-		try { 
-			long checkIntervalLong = Long.parseLong(checkInterval);
+			try { 
+				long checkIntervalLong = Long.parseLong(checkInterval);
 			
-			this.checkInterval = checkIntervalLong;
-			runner = new Thread(this);
-			runner.start();
+				this.checkInterval = checkIntervalLong;
+				runner = new Thread(this);
+				runner.start();
 			
-		} catch (Exception e) {
+			} catch (Exception e) {
 			
-			System.out.println(">>>>>>>>>>>>> No value set for " + ENV_VAR_STATE_CHECK_INTERVAL + " : Will not check for changes in local changes for schedulers, liisteners and triggers");
+				System.out.println(">>>>>>>>>>>>> No value set for " + ENV_VAR_STATE_CHECK_INTERVAL + " : Will not check for changes in local changes for schedulers, liisteners and triggers");
+			}
 		}
 		
 	}

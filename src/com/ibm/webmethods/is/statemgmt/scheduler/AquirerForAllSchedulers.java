@@ -13,10 +13,10 @@ import com.wm.data.IDataFactory;
 
 public class AquirerForAllSchedulers extends JobCollectionManager<SchedulerAquirer> {
 	
-	public AquirerForAllSchedulers(String terracottaServer, String instanceName)
+	public AquirerForAllSchedulers(ProviderConnectionFactory<SchedulerAquirer> connectionFactory, String instanceName)
 			throws URISyntaxException, ServiceException {
-		super(terracottaServer, instanceName);
-		// TODO Auto-generated constructor stub
+		super(connectionFactory, instanceName);
+		
 	}
 
 	public String getRole() {
@@ -25,11 +25,10 @@ public class AquirerForAllSchedulers extends JobCollectionManager<SchedulerAquir
 	
 	protected JobCoordinator<SchedulerAquirer> aquire(SchedulerAquirer job) throws ServiceException {
 		
-		JobCoordinator<SchedulerAquirer> l = new JobCoordinator<SchedulerAquirer>(terracottaServer, job.getName(), instanceName, job);
-		
-		l.aquire();
-	
-		return l;
+		JobCoordinator<SchedulerAquirer> l = this.factory.getJobCoordinator(instanceName, job);			
+			l.aquire();
+			
+			return l;
 	}
 	
 	

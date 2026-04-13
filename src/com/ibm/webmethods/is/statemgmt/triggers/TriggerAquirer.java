@@ -1,8 +1,6 @@
 package com.ibm.webmethods.is.statemgmt.triggers;
 
-import java.util.Map;
-
-import com.ibm.webmethods.is.statemgmt.JobCoordinator.Aquirer;
+import com.ibm.webmethods.is.statemgmt.Aquirer;
 
 import com.softwareag.util.IDataMap;
 import com.wm.app.b2b.server.ISRuntimeException;
@@ -28,10 +26,23 @@ public class TriggerAquirer implements Aquirer {
 	
 	TriggerAquirer(int seq, IDataMap idata) {
 		
-		this.id = (String) idata.get(TriggerKeys.LIST_SVC_NAME);
+		String name = (String) idata.get(TriggerKeys.LIST_JMS_SVC_NAME);
+		
+		if (name == null) {
+			name = (String) idata.get(TriggerKeys.LIST_UM_SVC_NAME);
+		}
+		this.id = name;
 		this.name = this.id + "_" + seq;
-		this.type = (String) idata.get(TriggerKeys.LIST_SVC_TYPE);
-		this.isEnabled = (boolean) idata.getAsIDataMap(TriggerKeys.LIST_SVC_TRIGGER).get(TriggerKeys.LIST_SVC_TRIGGER_STATUS);
+		this.type = (String) idata.get(TriggerKeys.LIST_JMS_SVC_TYPE);
+		
+		if (type == null) {
+			this.type = "wm";
+			this.isEnabled = (boolean) idata.getAsIDataMap(TriggerKeys.LIST_UM_SVC_TRIGGER).get(TriggerKeys.LIST_UM_SVC_TRIGGER_STATE).equals(TriggerKeys.LIST_UM_SVC_TRIGGER_STATE_VALUE);
+
+		} else {
+			// JMS
+			this.isEnabled = (boolean) idata.getAsIDataMap(TriggerKeys.LIST_JMS_SVC_TRIGGER).get(TriggerKeys.LIST_JMS_SVC_TRIGGER_STATUS);
+		}
 	}
 	
 	@Override
@@ -71,8 +82,13 @@ public class TriggerAquirer implements Aquirer {
 		IDataMap found = findTriggerJob();
 		
 		if (found != null) {
-			this.isEnabled = (boolean) found.getAsIDataMap(TriggerKeys.LIST_SVC_TRIGGER).get(TriggerKeys.LIST_SVC_TRIGGER_STATUS);
-		
+			if (type.equals("wm")) {
+				this.isEnabled = (boolean) found.getAsIDataMap(TriggerKeys.LIST_UM_SVC_TRIGGER).get(TriggerKeys.LIST_UM_SVC_TRIGGER_STATE).equals(TriggerKeys.LIST_UM_SVC_TRIGGER_STATE_VALUE);
+
+			} else {
+				this.isEnabled = (boolean) found.getAsIDataMap(TriggerKeys.LIST_JMS_SVC_TRIGGER).get(TriggerKeys.LIST_JMS_SVC_TRIGGER_STATUS);
+			}
+			
 			if (!isEnabled && this.isOwner) {
 				this.isOwner = false;
 			}
@@ -91,7 +107,7 @@ public class TriggerAquirer implements Aquirer {
 		try{
 			if (this.type.equals(TriggerKeys.LIST_SVC_TYPE_JMS)) {
 				invokeService(TriggerKeys.SVC_PATH, TriggerKeys.ENABLE_JMS_SVC, map.getIData());
-			} else if (this.type.equals(TriggerKeys.LIST_SVC_TYPE_UM)) {
+			} else if (this.type.equals("wm")) {
 				invokeService(TriggerKeys.SVC_PATH, TriggerKeys.ENABLE_UM_SVC, map.getIData());
 			} else {
 				invokeService(TriggerKeys.SVC_PATH, TriggerKeys.ENABLE_EVENT_SVC, map.getIData());
@@ -120,7 +136,7 @@ public class TriggerAquirer implements Aquirer {
 		try{			
 			if (this.type.equals(TriggerKeys.LIST_SVC_TYPE_JMS)) {
 				invokeService(TriggerKeys.SVC_PATH, TriggerKeys.SUSPEND_JMS_SVC, map.getIData());
-			} else if (this.type.equals(TriggerKeys.LIST_SVC_TYPE_UM)) {
+			} else if (this.type.equals("wm")) {
 				invokeService(TriggerKeys.SVC_PATH, TriggerKeys.SUSPEND_UM_SVC, map.getIData());
 			} else {
 				invokeService(TriggerKeys.SVC_PATH, TriggerKeys.SUSPEND_EVENT_SVC, map.getIData());
@@ -187,15 +203,24 @@ public class TriggerAquirer implements Aquirer {
 		IDataMap found = null;
 
 		try{
-			IDataMap results = new IDataMap(invokeService(TriggerKeys.SVC_PATH, TriggerKeys.LIST_SVC, IDataFactory.create()));
+			IData[] triggers = null;
 			
-			IData[] triggers = results.getAsIDataArray(TriggerKeys.LIST_SVC_RESULT);
-
+			if (this.type == "wm") {
+				triggers = new IDataMap(invokeService(TriggerKeys.SVC_PATH, TriggerKeys.LIST_SVC, IDataFactory.create())).getAsIDataArray(TriggerKeys.LIST_JMS_SVC_RESULT);
+			} else {
+				triggers = new IDataMap(TriggerAquirer.invokeService(TriggerKeys.LIST_UM_PATH, TriggerKeys.LIST_SVC, IDataFactory.create())).getAsIDataArray(TriggerKeys.LIST_UM_SVC_RESULT);
+			}
 			
 			for (IData t : triggers) {
 				found = new IDataMap(t);
 				
-				if (found.get(TriggerKeys.LIST_SVC_NAME).equals(this.id)) {
+				String name = (String) found.get(TriggerKeys.LIST_JMS_SVC_NAME);
+				
+				if (name == null) {
+					name = (String) found.get(TriggerKeys.LIST_UM_SVC_NAME);
+				}
+				
+				if (name.equals(this.id)) {
 					break;
 				} else {
 					found = null;

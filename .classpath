@@ -8,5 +8,7 @@
 	</classpathentry>
 	<classpathentry kind="con" path="org.eclipse.jdt.USER_LIBRARY/terracotta"/>
 	<classpathentry kind="con" path="org.eclipse.jdt.USER_LIBRARY/wm11.1"/>
+	<classpathentry kind="con" path="org.eclipse.jdt.USER_LIBRARY/ignite-3.1.0"/>
+	<classpathentry kind="con" path="org.eclipse.jdt.USER_LIBRARY/jedis-4.3.1"/>
 	<classpathentry kind="output" path="bin"/>
 </classpath>

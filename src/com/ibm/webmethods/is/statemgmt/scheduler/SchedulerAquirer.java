@@ -2,7 +2,7 @@ package com.ibm.webmethods.is.statemgmt.scheduler;
 
 import java.util.Map;
 
-import com.ibm.webmethods.is.statemgmt.JobCoordinator.Aquirer;
+import com.ibm.webmethods.is.statemgmt.Aquirer;
 
 import com.softwareag.util.IDataMap;
 import com.wm.app.b2b.server.ISRuntimeException;
